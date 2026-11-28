@@ -1018,18 +1018,14 @@ static void grp_update (bool process_selinux)
 #endif
 
 	/*
-	 * Scan through the entire group file looking for the groups that
-	 * the user is a member of.
-	 * FIXME: we currently do not check that all groups of user_groups
-	 *        were completed with the new user.
+	 * Look up each of the groups the user is to be a member of: the
+	 * group file's own, or a package's (which the update copies into
+	 * the group file).  One that already has the user as a member is
+	 * left as it is.
 	 */
-	for (gr_rewind (), grp = gr_next (); NULL != grp; grp = gr_next ()) {
-
-		/*
-		 * See if the user specified this group as one of their
-		 * concurrent groups.
-		 */
-		if (!is_on_list (user_groups, grp->gr_name)) {
+	for (size_t i = 0; NULL != user_groups[i]; i++) {
+		grp = gr_locate (user_groups[i]);
+		if (NULL == grp || is_on_list (grp->gr_mem, user_name)) {
 			continue;
 		}
 

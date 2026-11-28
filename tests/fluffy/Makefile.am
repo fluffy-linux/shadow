@@ -8,6 +8,7 @@ AM_TESTS_ENVIRONMENT = \
 
 TESTS = \
 	locate.sh \
+	membership.sh \
 	packages.sh \
 	unprivileged.sh
 

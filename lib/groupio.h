@@ -29,6 +29,7 @@ extern int gr_remove (const char *name);
 extern int gr_rewind (void);
 extern int gr_unlock (bool process_selinux);
 extern int gr_update (const struct group *gr);
+extern int gr_copy_vendor_groups (const char *user);
 extern int gr_sort (void);
 
 #endif

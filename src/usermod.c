@@ -723,11 +723,41 @@ update_group_file(bool process_selinux)
 	const struct group  *grp;
 
 	/*
+	 * When the user leaves the groups -G doesn't name, or is renamed,
+	 * every group the user is a member of changes: the packages'
+	 * groups among them are copied into the group file first, for the
+	 * scan below to meet them.
+	 */
+	if (   (lflg || (Gflg && !aflg && !rflg))
+	    && (gr_copy_vendor_groups (user_name) == 0)) {
+		eprintf(_("%s: failed to prepare the new %s entries\n"),
+		        Prog, gr_dbname ());
+		fail_exit (E_GRP_UPDATE, process_selinux);
+	}
+
+	/*
 	 * Scan through the entire group file looking for the groups that
 	 * the user is a member of.
 	 */
+	gr_rewind ();
 	while (NULL != (grp = gr_next()))
 		update_group(grp, process_selinux);
+
+	/*
+	 * And the packages' groups -G names that the group file has none
+	 * of its own of (update_group copies one there if it changes).
+	 */
+	if (Gflg) {
+		for (size_t i = 0; NULL != user_groups[i]; i++) {
+			if (NULL != gr_locate_local (user_groups[i])) {
+				continue;
+			}
+			grp = gr_locate (user_groups[i]);
+			if (NULL != grp) {
+				update_group (grp, process_selinux);
+			}
+		}
+	}
 }
 
 

@@ -179,8 +179,13 @@ static void update_groups (bool process_selinux)
 
 	/*
 	 * Scan through the entire group file looking for the groups that
-	 * the user is a member of.
+	 * the user is a member of, the packages' groups among them.
 	 */
+	if (gr_copy_vendor_groups (user_name) == 0) {
+		eprintf(_("%s: failed to prepare the new %s entries\n"),
+		        Prog, gr_dbname ());
+		fail_exit (E_GRP_UPDATE, process_selinux);
+	}
 	for (gr_rewind (), grp = gr_next (); NULL != grp; grp = gr_next ()) {
 
 		/*

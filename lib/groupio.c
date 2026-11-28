@@ -149,14 +149,15 @@ int gr_open (int mode)
 }
 
 /*
- * vendor_gr_locate - the packages' group NAME
+ * vendor_gr_locate - the packages' group NAME (or, if NAME is NULL, GID)
  *
  * Fluffy's packages carry their groups in <root>/sw/ * /etc/group (see
  * vendor.h), read after the file's own entries.  What is found there is
  * a copy, kept until the program exits; once updated (gr_update), it is
  * an entry of the file's own, which wins over the package's.
  */
-static /*@null@*/const struct group *vendor_gr_locate (const char *name)
+static /*@null@*/const struct group *vendor_gr_locate (
+	/*@null@*/const char *name, gid_t gid)
 {
 	struct dbfiles  df;
 	struct group    *gr = NULL;
@@ -165,7 +166,8 @@ static /*@null@*/const struct group *vendor_gr_locate (const char *name)
 	dbfiles_open (&df, group_db.filename, GROUP_FILE, false);
 	while (NULL == gr && NULL != (fp = dbfiles_next (&df))) {
 		while (NULL != (gr = fgetgrent (fp))) {
-			if (streq (gr->gr_name, name)) {
+			if ((NULL != name) ? streq (gr->gr_name, name)
+			                   : (gr->gr_gid == gid)) {
 				gr = exit_if_null (__gr_dup (gr));
 				break;
 			}
@@ -181,7 +183,7 @@ static /*@null@*/const struct group *vendor_gr_locate (const char *name)
 
 	grp = gr_locate_local (name);
 	if (NULL == grp) {
-		grp = vendor_gr_locate (name);
+		grp = vendor_gr_locate (name, 0);
 	}
 	return grp;
 }
@@ -200,6 +202,9 @@ static /*@null@*/const struct group *vendor_gr_locate (const char *name)
 	while (   ((grp = gr_next ()) != NULL)
 	       && (grp->gr_gid != gid)) {
 	}
+	if (NULL == grp) {
+		grp = vendor_gr_locate (NULL, gid);
+	}
 
 	return grp;
 }
@@ -207,6 +212,37 @@ static /*@null@*/const struct group *vendor_gr_locate (const char *name)
 int gr_update (const struct group *gr)
 {
 	return commonio_update (&group_db, gr);
+}
+
+/*
+ * gr_copy_vendor_groups - copy USER's packages' groups into the file
+ *
+ *	Every package group that has USER as a member, and that the file
+ *	has none of its own of, is added to the file unchanged, so that
+ *	walking the file's groups (gr_next) meets all of USER's groups,
+ *	for a program that changes USER's memberships.  Returns 0 if one
+ *	can't be added.
+ */
+int gr_copy_vendor_groups (const char *user)
+{
+	struct dbfiles  df;
+	struct group    *gr;
+	FILE            *fp;
+	int             ret = 1;
+
+	dbfiles_open (&df, group_db.filename, GROUP_FILE, false);
+	while (1 == ret && NULL != (fp = dbfiles_next (&df))) {
+		while (NULL != (gr = fgetgrent (fp))) {
+			if (   is_on_list (gr->gr_mem, user)
+			    && (NULL == gr_locate_local (gr->gr_name))
+			    && (gr_update (gr) == 0)) {
+				ret = 0;
+				break;
+			}
+		}
+	}
+	dbfiles_close (&df);
+	return ret;
 }
 
 int gr_remove (const char *name)
