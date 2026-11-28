@@ -8,6 +8,7 @@ AM_TESTS_ENVIRONMENT = \
 
 TESTS = \
 	absent.sh \
+	chpasswd-salt.sh \
 	locate.sh \
 	membership.sh \
 	packages.sh \
