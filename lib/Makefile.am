@@ -272,6 +272,8 @@ libshadow_la_SOURCES = \
 	ulimit.c \
 	user_busy.c \
 	valid.c \
+	vendor.c \
+	vendor.h \
 	write_full.c \
 	xgetpwnam.c \
 	xprefix_getpwnam.c \

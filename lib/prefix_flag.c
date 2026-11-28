@@ -31,6 +31,7 @@
 #include "string/sprintf/aprintf.h"
 #include "string/strcmp/streq.h"
 #include "string/strcmp/strprefix.h"
+#include "vendor.h"
 
 
 static char *passwd_db_file = NULL;
@@ -40,6 +41,7 @@ static char *sgroup_db_file = NULL;
 static char *suid_db_file = NULL;
 static char *sgid_db_file = NULL;
 MAYBE_UNUSED static char *def_conf_file = NULL;
+static struct dbfiles pwent_files;
 static FILE* fp_pwent = NULL;
 static FILE* fp_grent = NULL;
 
@@ -148,15 +150,16 @@ extern struct group *prefix_getgrnam(const char *name)
 	if (group_db_file) {
 		FILE* fg;
 		struct group * grp = NULL;
+		struct dbfiles df;
 
-		fg = fopen(group_db_file, "r");
-		if (!fg)
-			return NULL;
-		while (NULL != (grp = fgetgrent(fg))) {
-			if (streq(name, grp->gr_name))
-				break;
+		dbfiles_open(&df, group_db_file, GROUP_FILE, true);
+		while (NULL == grp && NULL != (fg = dbfiles_next(&df))) {
+			while (NULL != (grp = fgetgrent(fg))) {
+				if (streq(name, grp->gr_name))
+					break;
+			}
 		}
-		fclose(fg);
+		dbfiles_close(&df);
 		return grp;
 	}
 
@@ -168,15 +171,16 @@ extern struct group *prefix_getgrgid(gid_t gid)
 	if (group_db_file) {
 		FILE* fg;
 		struct group * grp = NULL;
+		struct dbfiles df;
 
-		fg = fopen(group_db_file, "r");
-		if (!fg)
-			return NULL;
-		while (NULL != (grp = fgetgrent(fg))) {
-			if (gid == grp->gr_gid)
-				break;
+		dbfiles_open(&df, group_db_file, GROUP_FILE, true);
+		while (NULL == grp && NULL != (fg = dbfiles_next(&df))) {
+			while (NULL != (grp = fgetgrent(fg))) {
+				if (gid == grp->gr_gid)
+					break;
+			}
 		}
-		fclose(fg);
+		dbfiles_close(&df);
 		return grp;
 	}
 
@@ -188,15 +192,16 @@ extern struct passwd *prefix_getpwuid(uid_t uid)
 	if (passwd_db_file) {
 		FILE* fg;
 		struct passwd *pwd = NULL;
+		struct dbfiles df;
 
-		fg = fopen(passwd_db_file, "r");
-		if (!fg)
-			return NULL;
-		while (NULL != (pwd = fgetpwent(fg))) {
-			if (uid == pwd->pw_uid)
-				break;
+		dbfiles_open(&df, passwd_db_file, PASSWD_FILE, true);
+		while (NULL == pwd && NULL != (fg = dbfiles_next(&df))) {
+			while (NULL != (pwd = fgetpwent(fg))) {
+				if (uid == pwd->pw_uid)
+					break;
+			}
 		}
-		fclose(fg);
+		dbfiles_close(&df);
 		return pwd;
 	}
 	else {
@@ -208,15 +213,16 @@ extern struct passwd *prefix_getpwnam(const char* name)
 	if (passwd_db_file) {
 		FILE* fg;
 		struct passwd *pwd = NULL;
+		struct dbfiles df;
 
-		fg = fopen(passwd_db_file, "r");
-		if (!fg)
-			return NULL;
-		while (NULL != (pwd = fgetpwent(fg))) {
-			if (streq(name, pwd->pw_name))
-				break;
+		dbfiles_open(&df, passwd_db_file, PASSWD_FILE, true);
+		while (NULL == pwd && NULL != (fg = dbfiles_next(&df))) {
+			while (NULL != (pwd = fgetpwent(fg))) {
+				if (streq(name, pwd->pw_name))
+					break;
+			}
 		}
-		fclose(fg);
+		dbfiles_close(&df);
 		return pwd;
 	}
 	else {
@@ -229,16 +235,18 @@ extern int prefix_getpwnam_r(const char* name, struct passwd* pwd,
 {
 	if (passwd_db_file) {
 		FILE* fg;
-		int ret = 0;
+		int ret = ENOENT;
+		struct dbfiles df;
 
-		fg = fopen(passwd_db_file, "r");
-		if (!fg)
-			return errno;
-		while ((ret = fgetpwent_r(fg, pwd, buf, buflen, result)) == 0) {
-			if (streq(name, pwd->pw_name))
-				break;
+		/* Until one is found, or a file's entry needs a larger buf. */
+		dbfiles_open(&df, passwd_db_file, PASSWD_FILE, true);
+		while (ENOENT == ret && NULL != (fg = dbfiles_next(&df))) {
+			while ((ret = fgetpwent_r(fg, pwd, buf, buflen, result)) == 0) {
+				if (streq(name, pwd->pw_name))
+					break;
+			}
 		}
-		fclose(fg);
+		dbfiles_close(&df);
 		return ret;
 	}
 	else {
@@ -273,22 +281,23 @@ extern void prefix_setpwent(void)
 		setpwent();
 		return;
 	}
-	if (fp_pwent)
-		fclose (fp_pwent);
-
-	fp_pwent = fopen(passwd_db_file, "r");
-	if (!fp_pwent)
-		return;
+	dbfiles_close(&pwent_files);
+	dbfiles_open(&pwent_files, passwd_db_file, PASSWD_FILE, true);
+	fp_pwent = dbfiles_next(&pwent_files);
 }
 extern struct passwd* prefix_getpwent(void)
 {
 	if (!passwd_db_file) {
 		return getpwent();
 	}
-	if (!fp_pwent) {
-		return NULL;
+	while (NULL != fp_pwent) {
+		struct passwd *pwd = fgetpwent(fp_pwent);
+
+		if (NULL != pwd)
+			return pwd;
+		fp_pwent = dbfiles_next(&pwent_files);
 	}
-	return fgetpwent(fp_pwent);
+	return NULL;
 }
 extern void prefix_endpwent(void)
 {
@@ -296,8 +305,7 @@ extern void prefix_endpwent(void)
 		endpwent();
 		return;
 	}
-	if (fp_pwent)
-		fclose(fp_pwent);
+	dbfiles_close(&pwent_files);
 	fp_pwent = NULL;
 }
 
