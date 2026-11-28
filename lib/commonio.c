@@ -901,6 +901,18 @@ commonio_close(struct commonio_db *db, MAYBE_UNUSED bool process_selinux)
 		sb.st_mode = db->st_mode;
 		sb.st_uid = db->st_uid;
 		sb.st_gid = db->st_gid;
+
+		/*
+		 * An unprivileged caller (--prefix drops privileges) can't
+		 * give the new file to root, and couldn't open it again for
+		 * writing if it were read-only: it is the caller's own, and
+		 * writable by them.
+		 */
+		if (geteuid () != 0) {
+			sb.st_mode |= S_IWUSR;
+			sb.st_uid = geteuid ();
+			sb.st_gid = getegid ();
+		}
 	}
 
 	if (stprintf_a(tmpf, "%s.cioXXXXXX", db->filename) == -1)

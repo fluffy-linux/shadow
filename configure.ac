@@ -615,6 +615,7 @@ AC_CONFIG_FILES([
 	etc/pam.d/Makefile
 	etc/shadow-maint/Makefile
 	tests/unit/Makefile
+	tests/fluffy/Makefile
 ])
 AC_OUTPUT
 

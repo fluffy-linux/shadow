@@ -7,7 +7,7 @@ if ENABLE_SUBIDS
 SUBDIRS += libsubid
 endif
 
-SUBDIRS += src po doc etc tests/unit
+SUBDIRS += src po doc etc tests/unit tests/fluffy
 
 if ENABLE_REGENERATE_MAN
 SUBDIRS += man
