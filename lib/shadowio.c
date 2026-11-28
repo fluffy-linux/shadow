@@ -112,9 +112,11 @@ int spw_setdbname (const char *filename)
 
 bool spw_file_present (void)
 {
-	if (getdef_bool ("FORCE_SHADOW"))
-		return true;
-	return commonio_present (&shadow_db);
+	/*
+	 * Fluffy shadows every password: a system starts without an
+	 * /etc/shadow, which the first password set creates.
+	 */
+	return true;
 }
 
 int spw_lock (void)

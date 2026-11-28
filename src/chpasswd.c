@@ -506,12 +506,11 @@ int main (int argc, char **argv)
 			 */
 			sp = spw_locate (name);
 
-			if (   (NULL == sp)
-			    && streq(pw->pw_passwd, SHADOW_PASSWD_STRING))
+			if (NULL == sp)
 			{
-				/* If the password is set to 'x' in
-				 * passwd, but there are no entries in
-				 * shadow, create one.
+				/* If there are no entries in shadow,
+				 * create one (and set the password to
+				 * 'x' in passwd, below).
 				 */
 				newsp.sp_namp  = name;
 				/* newsp.sp_pwdp  = NULL; will be set later */
@@ -547,7 +546,8 @@ int main (int argc, char **argv)
 		if (   (NULL == sp)
 		    || !streq(pw->pw_passwd, SHADOW_PASSWD_STRING)) {
 			newpw = *pw;
-			newpw.pw_passwd = cp;
+			/* With a shadow entry, the password is there. */
+			newpw.pw_passwd = (NULL != sp) ? SHADOW_PASSWD_STRING : cp;
 		}
 
 		/*

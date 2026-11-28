@@ -603,6 +603,7 @@ static void update_shadow(bool process_selinux)
 {
 	const struct passwd *pw;
 	const struct spwd *sp;
+	struct spwd new_sp;
 	struct spwd *nsp;
 	int ret;
 
@@ -614,11 +615,34 @@ static void update_shadow(bool process_selinux)
 		fail_exit (E_NOPERM, process_selinux);
 	}
 
-	sp = spw_locked ? spw_locate(name) : NULL;
-	if (NULL == sp) {
+	if (!spw_locked) {
 		/* Try to update the password in /etc/passwd instead. */
 		update_noshadow (process_selinux);
 		return;
+	}
+	sp = spw_locate(name);
+	if (NULL == sp) {
+		/*
+		 * The user has no shadow entry yet (a package's user, or
+		 * one whose password is in /etc/passwd): give it one, with
+		 * the password from /etc/passwd, which keeps "x" instead.
+		 */
+		memzero (&new_sp, sizeof (new_sp));
+		new_sp.sp_namp = pw->pw_name;
+		new_sp.sp_pwdp = pw->pw_passwd;
+		new_sp.sp_lstchg = gettime () / DAY;
+		if (0 == new_sp.sp_lstchg) {
+			/* Better disable aging than requiring a password
+			 * change */
+			new_sp.sp_lstchg = -1;
+		}
+		new_sp.sp_min = getdef_num ("PASS_MIN_DAYS", -1);
+		new_sp.sp_max = getdef_num ("PASS_MAX_DAYS", -1);
+		new_sp.sp_warn = getdef_num ("PASS_WARN_AGE", -1);
+		new_sp.sp_inact = -1;
+		new_sp.sp_expire = -1;
+		new_sp.sp_flag = SHADOW_SP_FLAG_UNSET;
+		sp = &new_sp;
 	}
 	check_password(pw, sp, process_selinux);
 	nsp = __spw_dup (sp);
@@ -698,6 +722,26 @@ static void update_shadow(bool process_selinux)
 		(void) eprintf(_("%s: failed to prepare the new %s entry '%s'\n"),
 		                Prog, spw_dbname (), nsp->sp_namp);
 		fail_exit (E_FAILURE, process_selinux);
+	}
+
+	/*
+	 * The password has moved to the new shadow entry: /etc/passwd says
+	 * "x".  (Last: the update frees the entry pw points to.)
+	 */
+	if (sp == &new_sp && !streq (pw->pw_passwd, SHADOW_PASSWD_STRING)) {
+		struct passwd *npw;
+
+		npw = __pw_dup (pw);
+		if (NULL == npw) {
+			oom (process_selinux);
+		}
+		free (npw->pw_passwd);
+		npw->pw_passwd = xstrdup (SHADOW_PASSWD_STRING);
+		if (pw_update (npw) == 0) {
+			(void) eprintf(_("%s: failed to prepare the new %s entry '%s'\n"),
+			                Prog, pw_dbname (), npw->pw_name);
+			fail_exit (E_FAILURE, process_selinux);
+		}
 	}
 }
 

@@ -577,10 +577,13 @@ static void update_age (/*@null@*/const struct spwd *sp,
 		spwent.sp_pwdp = pwent.pw_passwd;
 		spwent.sp_flag = SHADOW_SP_FLAG_UNSET;
 
-		pwent.pw_passwd = SHADOW_PASSWD_STRING;	/* XXX warning: const */
-		if (pw_update (&pwent) == 0) {
-			eprintf(_("%s: failed to prepare the new %s entry '%s'\n"), Prog, pw_dbname(), pwent.pw_name);
-			fail_exit (E_NOPERM, process_selinux);
+		/* passwd says "x" now, if it didn't already. */
+		if (!streq (pw->pw_passwd, SHADOW_PASSWD_STRING)) {
+			pwent.pw_passwd = SHADOW_PASSWD_STRING;	/* XXX warning: const */
+			if (pw_update (&pwent) == 0) {
+				eprintf(_("%s: failed to prepare the new %s entry '%s'\n"), Prog, pw_dbname(), pwent.pw_name);
+				fail_exit (E_NOPERM, process_selinux);
+			}
 		}
 	} else {
 		spwent.sp_namp = sp->sp_namp;

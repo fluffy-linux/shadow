@@ -1721,13 +1721,12 @@ static void usr_update(const struct option_flags *flags)
 			/* Update the shadow entry if it exists */
 			spent = *spwd;
 			new_spent (&spent, process_selinux);
-		} else if (   (    pflg
-		               && streq(pwent.pw_passwd, SHADOW_PASSWD_STRING))
-		           || eflg || fflg) {
+		} else if (pflg || Lflg || Uflg || eflg || fflg) {
 			/* In some cases, we force the creation of a
 			 * shadow entry:
-			 *  + new password requested and passwd indicates
-			 *    a shadowed password
+			 *  + new password requested, or the password is
+			 *    locked or unlocked (it moves from passwd to
+			 *    the new entry)
 			 *  + aging information is requested
 			 */
 			bzero(&spent, sizeof(spent));
@@ -1756,8 +1755,12 @@ static void usr_update(const struct option_flags *flags)
 		}
 	}
 
-	if (lflg || uflg || gflg || cflg || dflg || sflg || pflg
-	    || Lflg || Uflg || spwd == &spent) {
+	/*
+	 * passwd changes if a field of it does, or the password in it (that
+	 * is, unless it is "x": the password is in the shadow entry).
+	 */
+	if (lflg || uflg || gflg || cflg || dflg || sflg
+	    || !is_shadow_pwd || !streq(pwd->pw_passwd, SHADOW_PASSWD_STRING)) {
 		if (pw_update (&pwent) == 0) {
 			eprintf(_("%s: failed to prepare the new %s entry '%s'\n"),
 			         Prog, pw_dbname (), pwent.pw_name);

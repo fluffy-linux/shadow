@@ -10,6 +10,8 @@ TESTS = \
 	locate.sh \
 	membership.sh \
 	packages.sh \
+	shadow-root.sh \
+	shadow.sh \
 	unprivileged.sh
 
 EXTRA_DIST = \
