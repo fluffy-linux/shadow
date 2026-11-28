@@ -4,11 +4,13 @@
 TEST_EXTENSIONS = .sh
 SH_LOG_COMPILER = $(SHELL)
 AM_TESTS_ENVIRONMENT = \
-	top_builddir='$(abs_top_builddir)'; export top_builddir;
+	top_builddir='$(abs_top_builddir)'; export top_builddir; \
+	top_srcdir='$(abs_top_srcdir)'; export top_srcdir;
 
 TESTS = \
 	absent.sh \
 	chpasswd-salt.sh \
+	logindefs.sh \
 	locate.sh \
 	membership.sh \
 	packages.sh \

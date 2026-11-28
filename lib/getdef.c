@@ -37,6 +37,7 @@
 #include "string/strspn/stpspn.h"
 #include "string/strspn/stprspn.h"
 #include "string/strtok/stpsep.h"
+#include "vendor.h"
 
 
 /*
@@ -530,16 +531,29 @@ static void def_load (void)
 	econf_free (defs_file);
 }
 #else /* USE_ECONF */
+static void def_load_file (FILE *fp, const char *fname);
+
 static void def_load (void)
 {
+	struct dbfiles df;
 	FILE *fp;
-	char buf[1024], *name, *value, *s;
 
 	/*
 	 * Set the initialized flag.
 	 * (do it early to prevent recursion in putdef_str())
 	 */
 	def_loaded = true;
+
+	/*
+	 * The packages' login.defs come first (Fluffy's
+	 * <root>/sw/ * /etc/login.defs, see vendor.h), so that the
+	 * system's own, read last, has the final say.
+	 */
+	dbfiles_open (&df, def_fname, LOGINDEFS, false);
+	while (NULL != (fp = dbfiles_next (&df))) {
+		def_load_file (fp, dbfiles_name (&df));
+	}
+	dbfiles_close (&df);
 
 	/*
 	 * Open the configuration definitions file.
@@ -552,6 +566,18 @@ static void def_load (void)
 		SYSLOGE(LOG_CRIT, "cannot open login definitions %s", def_fname);
 		exit (EXIT_FAILURE);
 	}
+
+	def_load_file (fp, def_fname);
+
+	(void) fclose (fp);
+}
+
+/*
+ * def_load_file - read the settings of FP, the login.defs FNAME
+ */
+static void def_load_file (FILE *fp, const char *fname)
+{
+	char buf[1024], *name, *value, *s;
 
 	/*
 	 * Go through all of the lines in the file.
@@ -584,15 +610,13 @@ static void def_load (void)
 		 * The error was already reported to the user and to
 		 * syslog. The tools will just use their default values.
 		 */
-		(void)putdef_str (name, value, def_fname);
+		(void)putdef_str (name, value, fname);
 	}
 
 	if (ferror (fp) != 0) {
-		SYSLOGE(LOG_CRIT, "cannot read login definitions %s", def_fname);
+		SYSLOGE(LOG_CRIT, "cannot read login definitions %s", fname);
 		exit (EXIT_FAILURE);
 	}
-
-	(void) fclose (fp);
 }
 #endif /* USE_ECONF */
 

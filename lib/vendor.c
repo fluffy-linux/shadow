@@ -73,6 +73,7 @@ void dbfiles_open (struct dbfiles *df, const char *file, const char *etc,
 	df->globbed = false;
 	df->next = 0;
 	df->fp = NULL;
+	df->name = NULL;
 
 	pat = vendor_pattern (file, etc);
 	if (NULL == pat) {
@@ -92,13 +93,21 @@ void dbfiles_open (struct dbfiles *df, const char *file, const char *etc,
 		df->fp = NULL;
 	}
 	if (NULL != df->own) {
+		df->name = df->own;
 		df->fp = fopen (df->own, "r");
 		df->own = NULL;
 	}
 	while (NULL == df->fp && df->globbed && df->next < df->gl.gl_pathc) {
-		df->fp = fopen (df->gl.gl_pathv[df->next++], "r");
+		df->name = df->gl.gl_pathv[df->next++];
+		df->fp = fopen (df->name, "r");
 	}
 	return df->fp;
+}
+
+
+/*@null@*/const char *dbfiles_name (const struct dbfiles *df)
+{
+	return df->name;
 }
 
 

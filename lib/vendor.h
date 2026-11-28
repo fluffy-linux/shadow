@@ -19,7 +19,9 @@
  * every /sw/<pkg>/etc/passwd and /sw/<pkg>/etc/group, read-only, are
  * read with the system's /etc/passwd and /etc/group, as Fluffy's C
  * library reads them (the system's own file first: an entry there wins
- * over a package's of the same name).
+ * over a package's of the same name).  And their settings: every
+ * /sw/<pkg>/etc/login.defs is read before the system's /etc/login.defs,
+ * which has the final say.
  */
 
 /*
@@ -37,6 +39,7 @@ struct dbfiles {
 	bool        globbed;
 	size_t      next;		/* the next of gl's files to open */
 	/*@null@*/FILE        *fp;
+	/*@null@*/const char  *name;	/* fp's */
 };
 
 /*
@@ -50,6 +53,8 @@ extern void dbfiles_open (struct dbfiles *df, const char *file,
                           const char *etc, bool own);
 /* The next file, after closing the previous one; NULL after the last. */
 extern /*@null@*/FILE *dbfiles_next (struct dbfiles *df);
+/* The name of the file dbfiles_next opened last. */
+extern /*@null@*/const char *dbfiles_name (const struct dbfiles *df);
 /* Close the files: also fine on a closed or zeroed struct dbfiles. */
 extern void dbfiles_close (struct dbfiles *df);
 
