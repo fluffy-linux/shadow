@@ -16,6 +16,7 @@
 #include "alloc/malloc.h"
 #include "commonio.h"
 #include "defines.h"
+#include "exit_if_null.h"
 #include "fields.h"
 #include "getdef.h"
 #include "groupio.h"
@@ -23,6 +24,7 @@
 #include "shadow/group/sgetgrent.h"
 #include "string/sprintf/aprintf.h"
 #include "string/strcmp/streq.h"
+#include "vendor.h"
 
 #undef NDEBUG
 #include <assert.h>
@@ -146,7 +148,46 @@ int gr_open (int mode)
 	return commonio_open (&group_db, mode);
 }
 
+/*
+ * vendor_gr_locate - the packages' group NAME
+ *
+ * Fluffy's packages carry their groups in <root>/sw/ * /etc/group (see
+ * vendor.h), read after the file's own entries.  What is found there is
+ * a copy, kept until the program exits; once updated (gr_update), it is
+ * an entry of the file's own, which wins over the package's.
+ */
+static /*@null@*/const struct group *vendor_gr_locate (const char *name)
+{
+	struct dbfiles  df;
+	struct group    *gr = NULL;
+	FILE            *fp;
+
+	dbfiles_open (&df, group_db.filename, GROUP_FILE, false);
+	while (NULL == gr && NULL != (fp = dbfiles_next (&df))) {
+		while (NULL != (gr = fgetgrent (fp))) {
+			if (streq (gr->gr_name, name)) {
+				gr = exit_if_null (__gr_dup (gr));
+				break;
+			}
+		}
+	}
+	dbfiles_close (&df);
+	return gr;
+}
+
 /*@observer@*/ /*@null@*/const struct group *gr_locate (const char *name)
+{
+	const struct group *grp;
+
+	grp = gr_locate_local (name);
+	if (NULL == grp) {
+		grp = vendor_gr_locate (name);
+	}
+	return grp;
+}
+
+/* gr_locate_local - the group NAME of the file itself, not a package's */
+/*@observer@*/ /*@null@*/const struct group *gr_locate_local (const char *name)
 {
 	return commonio_locate (&group_db, name);
 }

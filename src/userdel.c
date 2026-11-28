@@ -297,7 +297,8 @@ static void remove_usergroup (bool process_selinux)
 	const struct group *grp;
 	const struct passwd *pwd = NULL;
 
-	grp = gr_locate (user_name);
+	/* A package's group can't be removed: only the file's own. */
+	grp = gr_locate_local (user_name);
 	if (NULL == grp) {
 		/* This user has no usergroup. */
 		return;

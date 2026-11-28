@@ -15,10 +15,13 @@
 
 #include "commonio.h"
 #include "defines.h"
+#include "exit_if_null.h"
 #include "fields.h"
 #include "prototypes.h"
 #include "pwio.h"
 #include "shadow/passwd/sgetpwent.h"
+#include "string/strcmp/streq.h"
+#include "vendor.h"
 
 
 static /*@null@*/ /*@only@*/void *passwd_dup (const void *ent)
@@ -119,9 +122,42 @@ int pw_open (int mode)
 	return commonio_open (&passwd_db, mode);
 }
 
+/*
+ * vendor_pw_locate - the packages' user NAME
+ *
+ * Fluffy's packages carry their users in <root>/sw/ * /etc/passwd (see
+ * vendor.h), read after the file's own entries.  What is found there is
+ * a copy, kept until the program exits; once updated (pw_update), it is
+ * an entry of the file's own, which wins over the package's.
+ */
+static /*@null@*/const struct passwd *vendor_pw_locate (const char *name)
+{
+	struct dbfiles  df;
+	struct passwd   *pw = NULL;
+	FILE            *fp;
+
+	dbfiles_open (&df, passwd_db.filename, PASSWD_FILE, false);
+	while (NULL == pw && NULL != (fp = dbfiles_next (&df))) {
+		while (NULL != (pw = fgetpwent (fp))) {
+			if (streq (pw->pw_name, name)) {
+				pw = exit_if_null (__pw_dup (pw));
+				break;
+			}
+		}
+	}
+	dbfiles_close (&df);
+	return pw;
+}
+
 /*@observer@*/ /*@null@*/const struct passwd *pw_locate (const char *name)
 {
-	return commonio_locate (&passwd_db, name);
+	const struct passwd *pwd;
+
+	pwd = commonio_locate (&passwd_db, name);
+	if (NULL == pwd) {
+		pwd = vendor_pw_locate (name);
+	}
+	return pwd;
 }
 
 /*@observer@*/ /*@null@*/const struct passwd *pw_locate_uid (uid_t uid)
