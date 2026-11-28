@@ -16,7 +16,8 @@ TESTS = \
 	packages.sh \
 	shadow-root.sh \
 	shadow.sh \
-	unprivileged.sh
+	unprivileged.sh \
+	useradd-shell.sh
 
 EXTRA_DIST = \
 	common.sh \
