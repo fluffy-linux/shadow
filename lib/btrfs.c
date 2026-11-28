@@ -10,7 +10,7 @@
 #include "prototypes.h"
 
 
-#define PATH_ENV  "/usr/bin/env"
+#define PATH_ENV  "/sw/coreutils/bin/env"
 
 
 static int run_btrfs_subvolume_cmd(const char *subcmd, const char *arg1, const char *arg2)
