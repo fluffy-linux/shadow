@@ -13,6 +13,7 @@ TESTS = \
 	logindefs.sh \
 	locate.sh \
 	membership.sh \
+	package-shadow.sh \
 	packages.sh \
 	shadow-root.sh \
 	shadow.sh \
