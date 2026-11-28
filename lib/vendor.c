@@ -17,6 +17,15 @@
 #include "vendor.h"
 
 
+bool is_system_db (const char *file, const char *etc)
+{
+	size_t  flen = strlen (file);
+	size_t  elen = strlen (etc);
+
+	return flen >= elen && streq (file + flen - elen, etc);
+}
+
+
 /*
  * vendor_pattern - the pattern of FILE's packages' copies, or NULL
  *
@@ -26,15 +35,14 @@
  */
 static /*@null@*/char *vendor_pattern (const char *file, const char *etc)
 {
-	size_t  flen = strlen (file);
 	size_t  elen = strlen (etc);
 	size_t  rlen;
 	char    *pat, *p;
 
-	if (flen < elen || !streq (file + flen - elen, etc)) {
+	if (!is_system_db (file, etc)) {
 		return NULL;
 	}
-	rlen = flen - elen;
+	rlen = strlen (file) - elen;
 	while (rlen > 0 && file[rlen - 1] == '/') {
 		rlen--;
 	}

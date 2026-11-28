@@ -10,6 +10,7 @@
 
 #include "config.h"
 
+#include <fcntl.h>
 #include <stdio.h>
 
 #include "alloc/calloc.h"
@@ -145,6 +146,10 @@ int gr_lock (void)
 
 int gr_open (int mode)
 {
+	/* A system's /etc/group that doesn't exist has no entries. */
+	if (is_system_db (group_db.filename, GROUP_FILE)) {
+		mode |= O_CREAT;
+	}
 	return commonio_open (&group_db, mode);
 }
 

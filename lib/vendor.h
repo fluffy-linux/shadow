@@ -39,6 +39,13 @@ struct dbfiles {
 	/*@null@*/FILE        *fp;
 };
 
+/*
+ * Whether FILE is a system's database file ETC (such as /etc/passwd,
+ * or <root>//etc/passwd): one that may not exist, its users or groups
+ * then all the packages'.
+ */
+extern bool is_system_db (const char *file, const char *etc);
+
 extern void dbfiles_open (struct dbfiles *df, const char *file,
                           const char *etc, bool own);
 /* The next file, after closing the previous one; NULL after the last. */

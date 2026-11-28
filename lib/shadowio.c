@@ -10,6 +10,7 @@
 
 #include "config.h"
 
+#include <fcntl.h>
 #include <paths.h>
 #include <shadow.h>
 #include <stdio.h>
@@ -21,6 +22,7 @@
 #include "prototypes.h"
 #include "shadow/shadow/sgetspent.h"
 #include "shadowio.h"
+#include "vendor.h"
 
 #ifdef WITH_TCB
 #include <tcb.h>
@@ -153,6 +155,10 @@ int spw_open (int mode)
 		return 0;
 	}
 #endif				/* WITH_TCB */
+	/* A system's /etc/shadow that doesn't exist has no entries. */
+	if (is_system_db (shadow_db.filename, _PATH_SHADOW)) {
+		mode |= O_CREAT;
+	}
 	retval = commonio_open (&shadow_db, mode);
 #ifdef WITH_TCB
 	if (use_tcb && (shadowtcb_gain_priv () == SHADOWTCB_FAILURE)) {

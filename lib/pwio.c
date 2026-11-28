@@ -10,6 +10,7 @@
 
 #include "config.h"
 
+#include <fcntl.h>
 #include <pwd.h>
 #include <stdio.h>
 
@@ -119,6 +120,10 @@ int pw_lock (void)
 
 int pw_open (int mode)
 {
+	/* A system's /etc/passwd that doesn't exist has no entries. */
+	if (is_system_db (passwd_db.filename, PASSWD_FILE)) {
+		mode |= O_CREAT;
+	}
 	return commonio_open (&passwd_db, mode);
 }
 

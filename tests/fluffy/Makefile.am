@@ -7,6 +7,7 @@ AM_TESTS_ENVIRONMENT = \
 	top_builddir='$(abs_top_builddir)'; export top_builddir;
 
 TESTS = \
+	absent.sh \
 	locate.sh \
 	membership.sh \
 	packages.sh \
