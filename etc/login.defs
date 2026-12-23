@@ -46,7 +46,7 @@ LASTLOG_ENAB		yes
 # Disable if the shell startup files already check for mail
 # ("mailx -e" or equivalent).
 #
-MAIL_CHECK_ENAB		yes
+MAIL_CHECK_ENAB		no
 
 #
 # Enable additional checks upon password changes.
