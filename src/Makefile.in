@@ -217,8 +217,7 @@ getsubids_SOURCES = getsubids.c
 getsubids_OBJECTS = getsubids-getsubids.$(OBJEXT)
 @ENABLE_SUBIDS_TRUE@getsubids_DEPENDENCIES =  \
 @ENABLE_SUBIDS_TRUE@	$(top_builddir)/lib/libshadow.la \
-@ENABLE_SUBIDS_TRUE@	$(top_builddir)/libsubid/libsubid.la \
-@ENABLE_SUBIDS_TRUE@	$(am__DEPENDENCIES_4)
+@ENABLE_SUBIDS_TRUE@	$(top_builddir)/libsubid/libsubid.la
 gpasswd_SOURCES = gpasswd.c
 gpasswd_OBJECTS = gpasswd.$(OBJEXT)
 gpasswd_DEPENDENCIES = $(am__DEPENDENCIES_2) $(am__DEPENDENCIES_1) \
@@ -675,10 +674,11 @@ vipw_LDADD = $(LDADD) $(LIBAUDIT) $(LIBSELINUX) $(LIBECONF)
 @ENABLE_SUBIDS_TRUE@	$(LIBCRYPT) \
 @ENABLE_SUBIDS_TRUE@	$(LIBTCB)
 
+
+# (Of what else libshadow links it calls nothing, as libsubid.)
 @ENABLE_SUBIDS_TRUE@getsubids_LDADD = \
 @ENABLE_SUBIDS_TRUE@	$(top_builddir)/lib/libshadow.la \
-@ENABLE_SUBIDS_TRUE@	$(top_builddir)/libsubid/libsubid.la \
-@ENABLE_SUBIDS_TRUE@	$(MISCLIBS) -ldl
+@ENABLE_SUBIDS_TRUE@	$(top_builddir)/libsubid/libsubid.la
 
 @ENABLE_SUBIDS_TRUE@getsubids_CPPFLAGS = \
 @ENABLE_SUBIDS_TRUE@	-I$(top_srcdir)/lib \

@@ -166,10 +166,10 @@ MISCLIBS = \
 	$(LIBCRYPT) \
 	$(LIBTCB)
 
+# (Of what else libshadow links it calls nothing, as libsubid.)
 getsubids_LDADD = \
 	$(top_builddir)/lib/libshadow.la \
-	$(top_builddir)/libsubid/libsubid.la \
-	$(MISCLIBS) -ldl
+	$(top_builddir)/libsubid/libsubid.la
 
 getsubids_CPPFLAGS = \
 	-I$(top_srcdir)/lib \
