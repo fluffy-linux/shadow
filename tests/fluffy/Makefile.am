@@ -7,8 +7,14 @@ AM_TESTS_ENVIRONMENT = \
 	top_builddir='$(abs_top_builddir)'; export top_builddir; \
 	top_srcdir='$(abs_top_srcdir)'; export top_srcdir;
 
+check_PROGRAMS = btrfs
+btrfs_SOURCES = btrfs.c
+btrfs_CPPFLAGS = -I$(top_srcdir)/lib -I$(top_srcdir)
+btrfs_LDADD = $(top_builddir)/lib/libshadow.la
+
 TESTS = \
 	absent.sh \
+	btrfs.sh \
 	chpasswd-salt.sh \
 	logindefs.sh \
 	locate.sh \

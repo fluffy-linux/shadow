@@ -10,15 +10,10 @@
 #include "prototypes.h"
 
 
-#define PATH_ENV  "/sw/coreutils/bin/env"
-
-
 static int run_btrfs_subvolume_cmd(const char *subcmd, const char *arg1, const char *arg2)
 {
 	int status = 0;
-	const char *cmd = PATH_ENV;
 	const char *argv[] = {
-		"env",
 		"btrfs",
 		"subvolume",
 		subcmd,
@@ -27,10 +22,7 @@ static int run_btrfs_subvolume_cmd(const char *subcmd, const char *arg1, const c
 		NULL
 	};
 
-	if (access(cmd, X_OK) == -1)
-		return 1;
-
-	if (run_command(cmd, argv, NULL, &status))
+	if (run_command("btrfs", argv, NULL, &status))
 		return -1;
 
 	return status;

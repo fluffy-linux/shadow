@@ -34,8 +34,8 @@ run_command(const char *cmd, const char *argv[],
 
 	pid = fork ();
 	if (0 == pid) {
-		(void) execve (cmd, (char * const *) argv,
-		               (char * const *) envp);
+		(void) execvpe (cmd, (char * const *) argv,
+		                (char * const *) envp);
 		if (ENOENT == errno) {
 			_exit (E_CMD_NOTFOUND);
 		}
